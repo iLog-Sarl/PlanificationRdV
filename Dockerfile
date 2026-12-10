@@ -1,10 +1,12 @@
-# Étape 1 : compilation
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Étape 1 : compilation, sur l'architecture de la machine de build (pas d'émulation).
+# Le résultat est du code .NET portable, sans dépendance native : le même DLL
+# sert à l'image amd64 et à l'image arm64 (pas d'exécutable natif : UseAppHost=false).
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY PlanificationRdV.csproj ./
 RUN dotnet restore PlanificationRdV.csproj
 COPY . ./
-RUN dotnet publish PlanificationRdV.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish PlanificationRdV.csproj -c Release -o /app/publish --no-restore -p:UseAppHost=false
 
 # Étape 2 : exécution
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime

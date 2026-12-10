@@ -79,6 +79,7 @@ Le mot de passe admin se règle dans `src/appsettings.json` (`Admin:Password`) o
 ## Structure du projet
 
 ```
+.github/workflows/        docker-image.yml : publie l'image (Docker Hub et GHCR)
 PlanificationRdV.csproj   projet .NET (racine)
 Dockerfile                image multi-étapes (SDK puis runtime)
 docker-compose.yml        service, port et volume de données
