@@ -25,7 +25,7 @@ Liste des planifications, sert à retrouver une planification à partir de son i
 | Champ | Rôle |
 |---|---|
 | `id` | Identifiant interne, nom du fichier de la planification. |
-| `slug` | Partie `xxxx` de l'URL `https://ilog.ch/xxxx`. Unique, en minuscules : 3 à 64 caractères, lettres, chiffres et tirets (sans tiret au début ni à la fin). Les valeurs `admin`, `api` et `assets` sont réservées. Choisi par l'admin ou généré. Modifiable jusqu'à la date de publication. |
+| `slug` | Partie `xxxx` de l'URL `https://ilog.ch/xxxx`. Unique, en minuscules : 3 à 64 caractères, lettres, chiffres et tirets (sans tiret au début ni à la fin). Les valeurs `admin`, `api`, `assets` et `planing` sont réservées. Choisi par l'admin ou généré. Modifiable jusqu'à la date de publication. |
 | `name` | Nom interne, pour l'affichage de l'admin. |
 
 ## planifications/{id}.json

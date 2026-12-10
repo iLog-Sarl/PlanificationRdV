@@ -29,6 +29,11 @@ var sessionToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 app.UseForwardedHeaders();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+// Routage après les fichiers statiques : sinon WebApplication le place en tête et la
+// route publique « /{slug} » capte /admin/ avant que UseDefaultFiles ne serve
+// admin/index.html (404). Les dossiers de wwwroot avec un index.html (admin, planing)
+// passent donc avant les planifications : leurs noms sont réservés (ValidateSlug).
+app.UseRouting();
 
 // ---------- Authentification admin ----------
 
@@ -381,7 +386,8 @@ static string? ValidateSlug(string s)
 {
     if (!Regex.IsMatch(s, @"^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])?$"))
         return "Identifiant : 3 à 64 caractères, lettres minuscules sans accents, chiffres et tirets (ni au début ni à la fin).";
-    if (s is "admin" or "api" or "assets") return "Cet identifiant est réservé.";
+    // Dossiers de wwwroot et préfixe de l'API : ces adresses ne mènent pas à une planification.
+    if (s is "admin" or "api" or "assets" or "planing") return "Cet identifiant est réservé.";
     return null;
 }
 
