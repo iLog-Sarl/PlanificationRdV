@@ -311,6 +311,10 @@ app.MapPost("/api/planifs/{slug}/reponses", async (string slug, ResponseInput bo
     return Results.Ok();
 });
 
+// Racine du site : mène à l'admin. Redirection temporaire (302), que les navigateurs
+// ne mémorisent pas : une page d'accueil pourra la remplacer plus tard.
+app.MapGet("/", () => Results.Redirect("/admin/"));
+
 // Page publique : même fichier HTML pour tous les identifiants.
 app.MapGet("/{slug}", async (string slug, HttpContext ctx) =>
 {
