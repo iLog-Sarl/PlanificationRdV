@@ -59,7 +59,7 @@ L'image est publiée automatiquement sur GitHub (GHCR) à chaque mise à jour de
 1. Sur le serveur, cloner le dépôt :
 
 ```bash
-git clone https://github.com/Mib314/PlanificationRdV.git
+git clone https://github.com/iLog-Sarl/PlanificationRdV.git
 cd PlanificationRdV/deploy
 ```
 

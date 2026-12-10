@@ -3,7 +3,7 @@
 # Usage : ./install.sh   (depuis le dossier deploy du dépôt cloné)
 set -eu
 cd "$(dirname "$0")"
-IMAGE=ghcr.io/mib314/planificationrdv:latest
+IMAGE=ghcr.io/ilog-sarl/planificationrdv:latest
 
 command -v docker >/dev/null 2>&1 || { echo "Docker est requis."; exit 1; }
 docker compose version >/dev/null 2>&1 || { echo "Docker Compose v2 est requis."; exit 1; }

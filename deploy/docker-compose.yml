@@ -1,7 +1,7 @@
 # Déploiement sur un serveur : utilise l'image publiée (aucune compilation sur le serveur).
 services:
   planifications:
-    image: ghcr.io/mib314/planificationrdv:latest
+    image: ghcr.io/ilog-sarl/planificationrdv:latest
     container_name: planification-rdv
     restart: unless-stopped
     ports:
