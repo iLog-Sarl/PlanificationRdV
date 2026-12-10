@@ -90,6 +90,10 @@ Règles :
 - Si `openList` est `true`, n'importe quel nom de 1 à 60 caractères est accepté (mode ouvert ou hybride).
 - Les créneaux et options inconnus sont ignorés.
 
+## Racine
+
+`GET /` redirige vers `/admin/` (`302`, redirection temporaire).
+
 ## Page publique
 
 `GET /{slug}` renvoie la page HTML (`src/wwwroot/planing/index.html`). Elle lit ensuite `/api/planifs/{slug}`. Renvoie `404` si la planification n'est pas encore visible.
