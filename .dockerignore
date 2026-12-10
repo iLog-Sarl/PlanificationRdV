@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+data/
+.git/
+.gitignore
+.env
+docs/
+*.md
+.vs/

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings – Administration</title>
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .theme-edit{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  @media (max-width:760px){.theme-edit{grid-template-columns:1fr}}
+  /* Exemple : utilise les variables du thème, donc il change en direct. */
+  .sample{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .sample .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .sample .title{color:var(--text);font-weight:600;font-size:15px}
+  .sample .sub{color:var(--muted);font-size:13px}
+  .sample tr.hl td{background:var(--hover)}
+  .sample .sample-menu{display:flex;gap:12px;align-items:center;background:var(--menu-bg,var(--surface));color:var(--menu-text,var(--text));border-radius:8px;padding:8px 10px;margin-bottom:10px}
+  .sample .sample-menu a{color:var(--menu-text,var(--accent));text-decoration:none;font-size:13px}
+  .sample .sample-menu .title{font-size:14px}
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <a class="brand" href="index.html" aria-label="Retour à la liste des planifications" title="Liste des planifications : retour à la liste de gestion">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <!-- Logo provisoire : remplacer par le logo iLog -->
+      <rect x="4" y="8" width="40" height="36" rx="6" fill="#2f6f4e"/>
+      <rect x="4" y="8" width="40" height="10" rx="6" fill="#23583e"/>
+      <rect x="13" y="3" width="4" height="10" rx="2" fill="#2f6f4e"/>
+      <rect x="31" y="3" width="4" height="10" rx="2" fill="#2f6f4e"/>
+      <circle cx="16" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="24" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="32" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="16" cy="36" r="3" fill="#ffffff"/>
+      <circle cx="24" cy="36" r="3" fill="#ffffff"/>
+    </svg>
+  </a>
+  <div class="actions">
+    <nav class="menu" aria-label="Menu administration">
+      <a href="index.html">Gestion des planifications</a>
+      <a href="settings.html" aria-current="page">Settings</a>
+    </nav>
+  </div>
+  <div class="status"></div>
+</header>
+<main>
+  <h1>Settings</h1>
+
+  <section>
+    <h2>URL de base des liens publics</h2>
+    <p class="muted">Déduite automatiquement de l'adresse utilisée pour ouvrir l'admin : pas de réglage à enregistrer. Chaque lien de grille est cette URL suivie de l'identifiant.</p>
+    <div class="row">
+      <input id="base" readonly aria-label="URL de base" style="flex:1;min-width:240px">
+    </div>
+    <p class="muted" style="margin-top:10px">Exemple : <span id="example"></span></p>
+  </section>
+
+  <section>
+    <h2>Mot de passe administrateur</h2>
+    <p class="muted">Le mot de passe est modifié tout de suite. Une fois changé ici, il remplace celui de la configuration (ADMIN_PASSWORD). Les autres navigateurs connectés doivent se reconnecter.</p>
+    <div class="row">
+      <input id="pw-current" type="password" placeholder="Mot de passe actuel" aria-label="Mot de passe actuel" autocomplete="current-password">
+      <input id="pw-new" type="password" placeholder="Nouveau mot de passe (8 caractères min.)" aria-label="Nouveau mot de passe" autocomplete="new-password">
+      <input id="pw-confirm" type="password" placeholder="Répéter le nouveau mot de passe" aria-label="Répéter le nouveau mot de passe" autocomplete="new-password">
+      <button id="save-pw" class="ic" title="Changer le mot de passe : enregistre le nouveau mot de passe administrateur" aria-label="Changer le mot de passe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
+      <span id="pw-msg" class="muted"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Taille des textes</h2>
+    <p class="muted">Appliquée à toutes les pages après enregistrement. L'exemple se met à jour pendant le réglage.</p>
+    <div class="row">
+      <input id="fs" type="range" min="70" max="130" step="5" aria-label="Taille des textes" style="flex:1;min-width:200px">
+      <output id="fs-val" style="min-width:48px"></output>
+      <button id="save-fs" class="ic" title="Enregistrer la taille des textes : applique ce réglage à tout le site" aria-label="Enregistrer la taille des textes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
+      <span id="fs-msg" class="muted"></span>
+    </div>
+    <p id="fs-sample" style="margin:8px 0">Exemple de texte pour régler la taille.</p>
+  </section>
+
+  <section>
+    <h2>Thèmes</h2>
+    <p class="muted">Le thème actif s'applique à toutes les pages en mode jour. Le mode nuit garde ses propres couleurs.</p>
+    <div class="row">
+      <label class="f" for="theme-select">Thème</label>
+      <select id="theme-select"></select>
+      <button id="activate" class="ghost ic" title="Activer ce thème : utilise ce thème sur toutes les pages du site" aria-label="Activer ce thème"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+    </div>
+
+    <h3>Couleurs de ce thème</h3>
+    <div class="theme-edit">
+      <div id="parts"></div>
+      <div class="sample" aria-label="Exemple du thème">
+        <div class="sample-menu">
+          <span class="title">Logo</span>
+          <a href="#" onclick="return false">Gestion</a>
+          <a href="#" onclick="return false">Settings</a>
+        </div>
+        <div class="card">
+          <div class="title">Titre de la planification</div>
+          <div class="sub">Texte secondaire</div>
+          <p style="margin:10px 0">
+            <a href="#" onclick="return false" style="color:var(--accent);font-weight:600">Lien</a>
+            · <span class="badge">Badge</span>
+          </p>
+          <input placeholder="Champ de saisie" style="width:100%;margin-bottom:10px">
+          <div class="row" style="margin-bottom:8px">
+            <button type="button">Bouton</button>
+            <button type="button" class="ghost">Secondaire</button>
+          </div>
+          <table>
+            <tbody>
+              <tr><td>Mardi 15 déc.</td><td>2 personnes</td></tr>
+              <tr class="hl"><td>Survol</td><td>1 personne</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="save-colors" class="ic" title="Enregistrer les couleurs : sauvegarde les couleurs de ce thème" aria-label="Enregistrer les couleurs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
+      <button id="delete-theme" class="ghost ic danger" title="Supprimer ce thème : supprime le thème sélectionné" aria-label="Supprimer ce thème"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+    </div>
+
+    <h3>Ajouter un thème</h3>
+    <div class="row">
+      <input id="new-name" placeholder="Nom du thème" aria-label="Nom du nouveau thème">
+      <button id="add-theme" class="ic" title="Ajouter un thème : crée un thème avec le nom saisi" aria-label="Ajouter un thème"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <p class="muted">Le nouveau thème démarre avec les couleurs par défaut : réglez-les ensuite puis cliquez sur « Enregistrer les couleurs ».</p>
+    <p id="msg" hidden></p>
+  </section>
+</main>
+
+<script src="/assets/site.js"></script>
+<script>
+const PARTS = [
+  ['bg', 'Fond de page', '--bg'],
+  ['surface', 'Cartes et tableaux', '--surface'],
+  ['text', 'Texte', '--text'],
+  ['accent', 'Accent (boutons, liens)', '--accent'],
+  ['border', 'Bordures', '--border'],
+  ['hover', 'Survol et lignes', '--hover'],
+  ['menuBg', 'Menu : couleur de fond', '--menu-bg'],
+  ['menuText', 'Menu : couleur de la police', '--menu-text'],
+];
+const $ = id => document.getElementById(id);
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+let file = null;
+
+function say(text, ok) {
+  const m = $('msg');
+  m.textContent = text; m.className = ok ? 'ok' : 'err'; m.hidden = false;
+}
+
+// Aperçu des couleurs dans l'exemple seulement : le reste de la page garde le thème du site,
+// comme sur les autres pages, sans enregistrer.
+function preview(colors) {
+  const style = document.querySelector('.sample').style;
+  PARTS.forEach(([key, , cssVar]) => style.setProperty(cssVar, colors[key]));
+}
+
+function readColors() {
+  const colors = {};
+  PARTS.forEach(([key]) => { colors[key] = $('c-' + key).value; });
+  return colors;
+}
+
+function fillColors(colors) {
+  PARTS.forEach(([key]) => { $('c-' + key).value = colors[key]; });
+  preview(colors);
+}
+
+function selected() {
+  return file.themes.find(t => t.id === $('theme-select').value);
+}
+
+function renderSelect(keepId) {
+  const select = $('theme-select');
+  select.replaceChildren();
+  file.themes.forEach(t => select.appendChild(new Option(t.name + (t.id === file.active ? ' (actif)' : ''), t.id)));
+  select.value = file.themes.some(t => t.id === keepId) ? keepId : file.active;
+  fillColors(selected().colors);
+}
+
+async function load(keepId) {
+  const res = await fetch('/api/admin/themes');
+  if (res.status === 401) { location.href = 'index.html'; return false; }
+  file = await res.json();
+  renderSelect(keepId);
+  return true;
+}
+
+// Une ligne par partie : libellé et sélecteur de couleur.
+PARTS.forEach(([key, label]) => {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const lab = document.createElement('label');
+  lab.className = 'f';
+  lab.htmlFor = 'c-' + key;
+  lab.textContent = label;
+  lab.style.minWidth = '220px';
+  const input = document.createElement('input');
+  input.type = 'color';
+  input.id = 'c-' + key;
+  input.addEventListener('input', () => preview(readColors()));
+  row.append(lab, input);
+  $('parts').appendChild(row);
+});
+
+$('theme-select').addEventListener('change', () => fillColors(selected().colors));
+
+$('activate').onclick = async () => {
+  const t = selected();
+  const res = await fetch('/api/admin/themes/' + encodeURIComponent(t.id) + '/activate', { method: 'POST' });
+  if (res.status === 401) { location.href = 'index.html'; return; }
+  if (!res.ok) { say(await res.text(), false); return; }
+  say('« ' + t.name + ' » est maintenant le thème de toutes les pages.', true);
+  await load(t.id);
+};
+
+$('save-colors').onclick = async () => {
+  const t = selected();
+  const res = await fetch('/api/admin/themes/' + encodeURIComponent(t.id), {
+    method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ name: t.name, colors: readColors() }),
+  });
+  if (res.status === 401) { location.href = 'index.html'; return; }
+  if (!res.ok) { say(await res.text(), false); return; }
+  say('Couleurs enregistrées.', true);
+  await load(t.id);
+};
+
+$('delete-theme').onclick = async () => {
+  const t = selected();
+  const res = await fetch('/api/admin/themes/' + encodeURIComponent(t.id), { method: 'DELETE' });
+  if (res.status === 401) { location.href = 'index.html'; return; }
+  if (!res.ok) { say(await res.text(), false); return; }
+  say('Thème « ' + t.name + ' » supprimé.', true);
+  await load(file.active);
+};
+
+$('add-theme').onclick = async () => {
+  const name = $('new-name').value.trim();
+  if (!name) { say('Donnez un nom au thème.', false); return; }
+  const res = await fetch('/api/admin/themes', {
+    method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ name }),
+  });
+  if (res.status === 401) { location.href = 'index.html'; return; }
+  if (!res.ok) { say(await res.text(), false); return; }
+  const created = await res.json();
+  $('new-name').value = '';
+  say('Thème « ' + name + ' » ajouté.', true);
+  await load(created.id);
+};
+
+(async () => {
+  const cfg = await fetch('/api/admin/config');
+  if (cfg.status === 401) { location.href = 'index.html'; return; }
+  const base = (await cfg.json()).publicBaseUrl;
+  $('base').value = base;
+  $('example').textContent = base + 'mon-identifiant';
+  await load(null);
+})();
+
+// Taille des textes : aperçu sur l'exemple, enregistrement pour tout le site.
+const fs = $('fs');
+const fsSample = $('fs-sample');
+function previewFontScale() {
+  $('fs-val').textContent = fs.value + ' %';
+  fsSample.style.zoom = String(fs.value / 100);
+}
+fs.addEventListener('input', previewFontScale);
+$('save-pw').onclick = async () => {
+  const current = $('pw-current').value;
+  const next = $('pw-new').value;
+  const msg = $('pw-msg');
+  if (next.length < 8) { msg.className = 'err'; msg.textContent = 'Le nouveau mot de passe doit comporter au moins 8 caractères.'; return; }
+  if (next !== $('pw-confirm').value) { msg.className = 'err'; msg.textContent = 'Les deux saisies ne sont pas identiques.'; return; }
+  const res = await fetch('/api/admin/password', {
+    method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ current, new: next }),
+  });
+  if (res.status === 401) { location.href = 'index.html'; return; }
+  if (!res.ok) { msg.className = 'err'; msg.textContent = await res.text(); return; }
+  $('pw-current').value = ''; $('pw-new').value = ''; $('pw-confirm').value = '';
+  msg.className = 'ok'; msg.textContent = 'Mot de passe modifié.';
+};
+
+$('save-fs').onclick = async () => {
+  const res = await fetch('/api/admin/settings', {
+    method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ fontScale: Number(fs.value) }),
+  });
+  if (res.status === 401) { location.href = 'index.html'; return; }
+  $('fs-msg').textContent = res.ok ? 'Enregistré.' : await res.text();
+};
+(async () => {
+  const res = await fetch('/api/admin/settings');
+  if (res.status === 401) { location.href = 'index.html'; return; }
+  fs.value = (await res.json()).fontScale;
+  previewFontScale();
+})();
+</script>
+</body>
+</html>

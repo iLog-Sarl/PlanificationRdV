@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PlanificationRdV</RootNamespace>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+
+  <!-- Code C# dans src/. Les dossiers bin/obj de src/ (anciens builds) sont exclus. -->
+  <ItemGroup>
+    <Compile Remove="src/bin/**;src/obj/**" />
+  </ItemGroup>
+
+  <!-- Fichiers publiés : configuration et interface web (src/wwwroot). -->
+  <ItemGroup>
+    <None Include="src/appsettings.json" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="src/wwwroot/**" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

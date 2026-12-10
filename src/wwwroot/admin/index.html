@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planifications – Administration</title>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <a class="brand" href="index.html" aria-label="Retour à la liste des planifications" title="Liste des planifications : retour à la liste de gestion">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <!-- Logo provisoire : remplacer par le logo iLog -->
+      <rect x="4" y="8" width="40" height="36" rx="6" fill="#2f6f4e"/>
+      <rect x="4" y="8" width="40" height="10" rx="6" fill="#23583e"/>
+      <rect x="13" y="3" width="4" height="10" rx="2" fill="#2f6f4e"/>
+      <rect x="31" y="3" width="4" height="10" rx="2" fill="#2f6f4e"/>
+      <circle cx="16" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="24" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="32" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="16" cy="36" r="3" fill="#ffffff"/>
+      <circle cx="24" cy="36" r="3" fill="#ffffff"/>
+    </svg>
+  </a>
+  <div class="actions">
+  <nav class="menu" aria-label="Menu administration">
+    <a href="index.html" aria-current="page">Gestion des planifications</a>
+    <a href="settings.html" >Settings</a>
+  </nav>
+  </div>
+  <div class="status"></div>
+</header>
+<main>
+  <h1>Planifications</h1>
+
+  <section id="login" hidden>
+    <h2>Connexion</h2>
+    <div class="row">
+      <input id="pwd" type="password" placeholder="Mot de passe" aria-label="Mot de passe">
+      <button id="login-btn" class="ic" title="Se connecter : valide le mot de passe administrateur" aria-label="Se connecter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></button>
+    </div>
+    <p id="login-err" class="err" hidden>Mot de passe incorrect.</p>
+  </section>
+
+  <div id="admin" hidden>
+    <section>
+      <h2>Nouvelle planification</h2>
+      <div class="row">
+        <input id="n-name" placeholder="Nom de la planification" aria-label="Nom" style="flex:1;min-width:200px">
+        <input id="n-slug" placeholder="Identifiant URL (facultatif)" aria-label="Identifiant URL" title="Lettres minuscules, chiffres et tirets. Vide : généré automatiquement." style="min-width:180px">
+        <label class="muted">Publication <input id="n-pub" type="date" aria-label="Date de publication"></label>
+        <label class="muted">Fin <input id="n-end" type="date" aria-label="Date de fin"></label>
+        <button id="create-btn" class="ic" title="Créer : crée la planification avec ces informations" aria-label="Créer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <p id="create-err" class="err" hidden></p>
+    </section>
+
+    <section>
+      <h2>En cours</h2>
+      <div id="list-en_cours"></div>
+    </section>
+    <section>
+      <h2>À venir</h2>
+      <div id="list-a_venir"></div>
+    </section>
+    <section>
+      <h2>Terminées</h2>
+      <div id="list-terminee"></div>
+    </section>
+    <p class="muted">Double-cliquez sur une planification pour l'ouvrir.</p>
+  </div>
+</main>
+
+<script src="/assets/site.js"></script>
+<script>
+const STATUS = { en_cours: 'En cours', a_venir: 'À venir', terminee: 'Terminée' };
+
+async function api(url, options = {}) {
+  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
+  return res;
+}
+
+function showLogin() {
+  document.getElementById('login').hidden = false;
+  document.getElementById('admin').hidden = true;
+}
+
+function showAdmin() {
+  document.getElementById('login').hidden = true;
+  document.getElementById('admin').hidden = false;
+}
+
+function openPlan(p) {
+  location.href = 'edit.html?id=' + encodeURIComponent(p.id);
+}
+
+function renderRow(p) {
+  const tr = document.createElement('tr');
+  tr.className = 'item';
+  tr.title = 'Double-cliquer pour éditer';
+  tr.ondblclick = () => openPlan(p);
+  const first = document.createElement('td');
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+  dot.setAttribute('aria-hidden', 'true');
+  first.appendChild(dot);
+  tr.appendChild(first);
+  const cells = [
+    p.name,
+    fmtDate(p.publishDate) + ' → ' + fmtDate(p.endDate),
+    p.slug,
+  ];
+  cells.forEach(text => { const td = document.createElement('td'); td.textContent = text; tr.appendChild(td); });
+  const st = document.createElement('td');
+  const badge = document.createElement('span');
+  badge.className = 'badge' + (p.editable ? '' : ' off');
+  badge.textContent = p.editable ? 'Modifiable' : 'Figée';
+  st.appendChild(badge);
+  tr.appendChild(st);
+  const last = document.createElement('td');
+  const btn = document.createElement('button');
+  btn.className = 'open';
+  btn.title = 'Ouvrir la planification : ouvre son édition (contenu, options, réponses)';
+  btn.setAttribute('aria-label', 'Ouvrir la planification');
+  btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+  btn.onclick = (e) => { e.stopPropagation(); openPlan(p); };
+  if (p.status === 'a_venir') {
+    // Suppression en deux clics : le premier arme le bouton, le second supprime.
+    const del = document.createElement('button');
+    del.className = 'ghost ic danger';
+    const TRASH_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+    const CHECK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+    const setIcon = (svg, title) => { del.innerHTML = svg; del.title = title; del.setAttribute('aria-label', title.split(' : ')[0]); };
+    setIcon(TRASH_SVG, 'Supprimer : cliquez une fois pour armer, puis une seconde fois pour confirmer');
+    let armed = false;
+    del.ondblclick = (e) => e.stopPropagation();
+    del.onclick = async (e) => {
+      e.stopPropagation();
+      if (!armed) {
+        armed = true;
+        setIcon(CHECK_SVG, 'Confirmer la suppression : cliquez encore pour supprimer définitivement');
+        setTimeout(() => { armed = false; setIcon(TRASH_SVG, 'Supprimer : cliquez une fois pour armer, puis une seconde fois pour confirmer'); }, 4000);
+        return;
+      }
+      const res = await api('/api/admin/planifs/' + encodeURIComponent(p.id), { method: 'DELETE' });
+      if (!res.ok) { del.title = await res.text(); armed = false; setIcon(TRASH_SVG, del.title); return; }
+      loadList();
+    };
+    last.appendChild(del);
+  }
+  last.appendChild(btn);
+  tr.appendChild(last);
+  return tr;
+}
+
+async function loadList() {
+  const res = await api('/api/admin/planifs');
+  if (res.status === 401) { showLogin(); return; }
+  showAdmin();
+  const list = await res.json();
+  ['en_cours', 'a_venir', 'terminee'].forEach(key => {
+    const box = document.getElementById('list-' + key);
+    box.replaceChildren();
+    const items = list.filter(p => p.status === key).sort((a, b) => a.publishDate.localeCompare(b.publishDate));
+    if (!items.length) { box.textContent = 'Aucune planification.'; box.className = 'muted'; return; }
+    const table = document.createElement('table');
+    table.innerHTML = '<thead><tr><th></th><th>Nom</th><th>Période</th><th>Identifiant</th><th>État</th><th></th></tr></thead>';
+    const body = document.createElement('tbody');
+    items.forEach(p => body.appendChild(renderRow(p)));
+    table.appendChild(body);
+    box.appendChild(table);
+  });
+}
+
+document.getElementById('login-btn').onclick = async () => {
+  const res = await api('/api/login', { method: 'POST', body: JSON.stringify({ password: document.getElementById('pwd').value }) });
+  if (res.ok) { document.getElementById('login-err').hidden = true; loadList(); }
+  else document.getElementById('login-err').hidden = false;
+};
+document.getElementById('pwd').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('login-btn').click(); });
+
+document.getElementById('create-btn').onclick = async () => {
+  const err = document.getElementById('create-err');
+  const body = {
+    name: document.getElementById('n-name').value,
+    slug: document.getElementById('n-slug').value,
+    publishDate: document.getElementById('n-pub').value,
+    endDate: document.getElementById('n-end').value,
+  };
+  const res = await api('/api/admin/planifs', { method: 'POST', body: JSON.stringify(body) });
+  if (res.status === 201) {
+    const created = await res.json();
+    location.href = 'edit.html?id=' + encodeURIComponent(created.id);
+  } else {
+    err.textContent = await res.text();
+    err.hidden = false;
+  }
+};
+
+loadList();
+</script>
+</body>
+</html>

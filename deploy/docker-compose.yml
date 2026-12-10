@@ -1,0 +1,14 @@
+# Déploiement sur un serveur : utilise l'image publiée (aucune compilation sur le serveur).
+services:
+  planifications:
+    image: ghcr.io/mib314/planificationrdv:latest
+    container_name: planification-rdv
+    restart: unless-stopped
+    ports:
+      # Port de l'hôte, défini dans .env (8081 par défaut)
+      - "${PORT:-8081}:8080"
+    environment:
+      Admin__Password: ${ADMIN_PASSWORD:?Lancer install.sh ou définir ADMIN_PASSWORD dans .env}
+    volumes:
+      # Fichiers JSON sur l'hôte, dans ./data (à sauvegarder)
+      - ./data:/app/data

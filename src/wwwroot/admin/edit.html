@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éditer la planification – Administration</title>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <a class="brand" href="index.html" aria-label="Retour à la liste des planifications" title="Liste des planifications : retour à la liste de gestion">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <!-- Logo provisoire : remplacer par le logo iLog -->
+      <rect x="4" y="8" width="40" height="36" rx="6" fill="#2f6f4e"/>
+      <rect x="4" y="8" width="40" height="10" rx="6" fill="#23583e"/>
+      <rect x="13" y="3" width="4" height="10" rx="2" fill="#2f6f4e"/>
+      <rect x="31" y="3" width="4" height="10" rx="2" fill="#2f6f4e"/>
+      <circle cx="16" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="24" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="32" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="16" cy="36" r="3" fill="#ffffff"/>
+      <circle cx="24" cy="36" r="3" fill="#ffffff"/>
+    </svg>
+  </a>
+  <div class="actions"></div>
+  <div class="status">
+    <nav class="menu" aria-label="Menu administration">
+    <a href="index.html" >Gestion des planifications</a>
+    <a href="settings.html" >Settings</a>
+  </nav>
+    <span id="dirty" hidden>Modifications non enregistrées</span>
+    <span id="msg"></span>
+  </div>
+</header>
+<main>
+  <p><a href="index.html">← Retour à la liste</a></p>
+  <div class="row" style="align-items:center">
+    <h1 id="heading" style="margin:0">Planification</h1>
+    <button id="view" class="ghost ic" title="Voir : ouvre la page publique (aperçu tant que la planification n'est pas active)" aria-label="Voir"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </div>
+  <p><span id="state" class="badge off"></span> <span id="url" class="muted"></span></p>
+
+  <section>
+    <h2>Dates de la planification</h2>
+    <div class="row">
+      <div><label class="f" for="name">Nom interne</label><input id="name"></div>
+      <div><label class="f" for="slug">Identifiant (fin de l'URL)</label><input id="slug" title="Lettres minuscules, chiffres et tirets. Modifiable jusqu'à la date de publication."></div>
+      <div><label class="f" for="pub">Publication</label><input id="pub" type="date"></div>
+      <div><label class="f" for="end">Fin</label><input id="end" type="date"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Contenu public</h2>
+    <div class="row"><div style="flex:1"><label class="f" for="title">Titre</label><input id="title" style="width:100%"></div></div>
+    <label class="f" for="comment">Commentaire</label>
+    <textarea id="comment"></textarea>
+    <label class="f" for="theme">Thème de la grille</label>
+    <select id="theme"></select>
+  </section>
+  <div class="cols">
+    <section>
+      <h2>Qui peut répondre</h2>
+      <label class="f" for="access">Mode de réponse</label>
+      <select id="access">
+        <option value="invites">Invités seulement</option>
+        <option value="ouvert">Ouverte à tous</option>
+        <option value="hybride">Hybride : invités proposés, mais ouverte à tous</option>
+      </select>
+      <label class="f" for="invitees" style="margin-top:12px">Invités (un par ligne). Utilisés pour « Invités seulement » et pour « Hybride ».</label>
+      <textarea id="invitees" rows="6" style="resize:vertical"></textarea>
+    </section>
+    <section>
+      <h2>Dates et heures possibles</h2>
+      <table>
+        <thead><tr><th>Date</th><th>Heure (facultative)</th><th></th></tr></thead>
+        <tbody id="slots"></tbody>
+      </table>
+      <div class="row" style="margin-top:10px">
+        <input id="s-date" type="date" aria-label="Date">
+        <input id="s-time" type="time" aria-label="Heure">
+        <button id="s-add" class="ghost ic" title="Ajouter le créneau : ajoute la date et l'heure saisies à la liste" aria-label="Ajouter le créneau"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+    </section>
+  </div>
+
+
+  <section>
+    <h2>Options de réponse</h2>
+    <div id="options-section">
+      <h3>Refus</h3>
+      <div id="opt-refus"></div>
+      <button id="o-add-refus" class="ghost ic" title="Ajouter un refus : réponse de refus, sans points" aria-label="Ajouter un refus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
+      <h3>Options simples</h3>
+      <div id="opt-simple"></div>
+      <button id="o-add-simple" class="ghost ic" title="Ajouter une option simple : choix pondéré d'un nombre de points" aria-label="Ajouter une option simple"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
+      <h3>Options complexes</h3>
+      <p class="muted">Une option complexe combine plusieurs options simples. Elle donne des points à chacune d'elles.</p>
+      <div id="opt-complexe"></div>
+      <button id="o-add-complexe" class="ghost ic" title="Ajouter une option complexe : combine des options simples, sans points propres" aria-label="Ajouter une option complexe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Réponses reçues</h2>
+    <div id="responses" class="muted">Aucune réponse.</div>
+  </section>
+
+</main>
+
+<script src="/assets/site.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const id = params.get('id');
+let plan = null;
+let slots = [];
+let options = [];
+let themeList = [];
+
+function esc(s) { return String(s ?? ''); }
+
+function renderSlots() {
+  const tb = document.getElementById('slots');
+  tb.replaceChildren();
+  slots.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td></td><td></td><td></td>';
+    tr.children[0].textContent = fmtDate(s.date);
+    tr.children[1].textContent = s.time || '—';
+    const b = document.createElement('button');
+    b.className = 'x'; b.textContent = '×'; b.title = 'Retirer';
+    b.onclick = () => { slots.splice(i, 1); renderSlots(); };
+    tr.children[2].appendChild(b);
+    tb.appendChild(tr);
+  });
+  if (!slots.length) tb.innerHTML = '<tr><td colspan="3" class="muted">Aucun créneau.</td></tr>';
+}
+
+function removeOption(index) {
+  const removed = options[index];
+  options.splice(index, 1);
+  if (removed.kind === 'simple') options.forEach(o => { if (o.kind === 'complexe') o.parts = o.parts.filter(k => k !== removed.key); });
+  renderOptions();
+}
+
+// Combo : liste des options simples avec une case à cocher pour chacune.
+function partsCombo(o) {
+  const det = document.createElement('details');
+  const sum = document.createElement('summary');
+  const refresh = () => { sum.textContent = o.parts.length ? o.parts.length + ' option(s) simple(s)' : 'Choisir…'; };
+  refresh();
+  det.appendChild(sum);
+  options.filter(x => x.kind === 'simple').forEach(x => {
+    const lab = document.createElement('label');
+    lab.style.display = 'block';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = o.parts.includes(x.key);
+    cb.onchange = () => { o.parts = cb.checked ? [...o.parts, x.key] : o.parts.filter(k => k !== x.key); refresh(); };
+    lab.append(cb, ' ' + (x.label || x.key || '(sans nom)'));
+    det.appendChild(lab);
+  });
+  return det;
+}
+
+function renderGroup(boxId, kind) {
+  const box = document.getElementById(boxId);
+  const table = document.createElement('table');
+  const heads = { refus: ['Nom affiché', 'Code', ''], simple: ['Nom affiché', 'Code', 'Poids', ''], complexe: ['Nom affiché', 'Code', 'Options simples combinées', ''] };
+  table.innerHTML = '<thead><tr>' + heads[kind].map(h => '<th>' + h + '</th>').join('') + '</tr></thead>';
+  const body = document.createElement('tbody');
+  options.forEach((o, i) => {
+    if (o.kind !== kind) return;
+    const tr = document.createElement('tr');
+    const cell = node => { const td = document.createElement('td'); td.appendChild(node); tr.appendChild(td); };
+    const label = document.createElement('input');
+    label.value = o.label; label.placeholder = 'Nom affiché';
+    label.oninput = () => o.label = label.value;
+    cell(label);
+    const key = document.createElement('input');
+    key.value = o.key; key.placeholder = 'Code';
+    key.oninput = () => {
+      const old = o.key; o.key = key.value;
+      if (o.kind === 'simple') options.forEach(c => { if (c.kind === 'complexe') c.parts = c.parts.map(k => k === old ? o.key : k); });
+    };
+    cell(key);
+    if (kind === 'simple') {
+      const w = document.createElement('input');
+      w.type = 'number'; w.min = '1'; w.step = '1'; w.value = o.weight; w.style.width = '80px';
+      w.oninput = () => o.weight = Math.trunc(Number(w.value));
+      cell(w);
+    }
+    if (kind === 'complexe') cell(partsCombo(o));
+    const del = document.createElement('button');
+    del.className = 'x'; del.textContent = '×'; del.title = 'Retirer';
+    del.onclick = () => removeOption(i);
+    cell(del);
+    body.appendChild(tr);
+  });
+  table.appendChild(body);
+  box.replaceChildren(table);
+}
+
+function renderOptions() {
+  renderGroup('opt-refus', 'refus');
+  renderGroup('opt-simple', 'simple');
+  renderGroup('opt-complexe', 'complexe');
+}
+
+function renderResponses() {
+  const box = document.getElementById('responses');
+  if (!plan.responses || !plan.responses.length) { box.textContent = 'Aucune réponse.'; return; }
+  const table = document.createElement('table');
+  const head = '<tr><th>Nom</th>' + slots.map(s => '<th>' + esc(fmtDate(s.date)) + (s.time ? ' ' + esc(s.time) : '') + '</th>').join('') + '</tr>';
+  table.innerHTML = '<thead>' + head + '</thead>';
+  const body = document.createElement('tbody');
+  plan.responses.forEach(r => {
+    const tr = document.createElement('tr');
+    const cells = ['<td></td>'].concat(slots.map(() => '<td></td>')).join('');
+    tr.innerHTML = cells;
+    tr.children[0].textContent = r.name;
+    slots.forEach((s, i) => {
+      const opt = options.find(o => o.key === r.answers[s.id]);
+      tr.children[i + 1].textContent = opt ? opt.label : '—';
+    });
+    body.appendChild(tr);
+  });
+  table.appendChild(body);
+  box.replaceChildren(table);
+}
+
+// Thème de la grille : « Thème du site » par défaut, ou un thème précis.
+function renderThemeSelect() {
+  const sel = document.getElementById('theme');
+  sel.replaceChildren(new Option('Thème du site', ''));
+  themeList.forEach(t => sel.appendChild(new Option(t.name, t.id)));
+  sel.value = plan.theme || '';
+}
+
+function fill() {
+  document.getElementById('heading').textContent = plan.name;
+  document.getElementById('name').value = plan.name;
+  document.getElementById('slug').value = plan.slug;
+  document.getElementById('pub').value = plan.publishDate;
+  document.getElementById('end').value = plan.endDate;
+  document.getElementById('title').value = plan.title || '';
+  document.getElementById('comment').value = plan.comment || '';
+  renderThemeSelect();
+  document.getElementById('access').value = !plan.openList ? 'invites' : (plan.hybrid ? 'hybride' : 'ouvert');
+  document.getElementById('invitees').value = (plan.invitees || []).join('\n');
+  slots = (plan.slots || []).map(s => ({ ...s }));
+  options = (plan.options || []).map(o => ({ ...o, parts: [...(o.parts || [])] }));
+  const st = document.getElementById('state');
+  st.textContent = plan.editable ? "Modifiable jusqu'à la date de publication" : 'Figée';
+  st.className = 'badge' + (plan.editable ? '' : ' off');
+  updateUrl();
+  renderSlots(); renderOptions(); renderResponses();
+  applyLock();
+  snapshot = JSON.stringify(payload());
+  refreshDirty();
+}
+
+function payload() {
+  return {
+    name: document.getElementById('name').value,
+    slug: document.getElementById('slug').value,
+    publishDate: document.getElementById('pub').value,
+    endDate: document.getElementById('end').value,
+    title: document.getElementById('title').value,
+    comment: document.getElementById('comment').value,
+    theme: document.getElementById('theme').value,
+    openList: document.getElementById('access').value !== 'invites',
+    hybrid: document.getElementById('access').value === 'hybride',
+    invitees: document.getElementById('invitees').value.split('\n').map(x => x.trim()).filter(Boolean),
+    slots: slots,
+    options: options.map(o => ({
+      key: o.key, label: o.label, kind: o.kind,
+      weight: o.kind === 'simple' ? Math.trunc(Number(o.weight)) : 0,
+      parts: o.kind === 'complexe' ? o.parts : [],
+    })),
+  };
+}
+
+function say(text, ok) {
+  const m = document.getElementById('msg');
+  m.textContent = text; m.className = ok ? 'ok' : 'err';
+}
+
+document.getElementById('s-add').onclick = () => {
+  const date = document.getElementById('s-date').value;
+  if (!date) return;
+  slots.push({ id: '', date, time: document.getElementById('s-time').value });
+  slots.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  document.getElementById('s-date').value = ''; document.getElementById('s-time').value = '';
+  renderSlots();
+};
+
+document.getElementById('o-add-refus').onclick = () => { options.push({ key: '', label: '', kind: 'refus', weight: 0, parts: [] }); renderOptions(); };
+document.getElementById('o-add-simple').onclick = () => { options.push({ key: '', label: '', kind: 'simple', weight: 1, parts: [] }); renderOptions(); };
+document.getElementById('o-add-complexe').onclick = () => { options.push({ key: '', label: '', kind: 'complexe', weight: 0, parts: [] }); renderOptions(); };
+
+// Enregistrement continu : chaque modification est envoyée peu après la dernière saisie.
+let saving = false;
+let saveTimer = null;
+
+async function saveAll() {
+  saving = true;
+  let ok = false;
+  try {
+    const wasEditable = plan.editable;
+    const body = JSON.stringify(payload());
+    const res = await fetch('/api/admin/planifs/' + encodeURIComponent(id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
+    if (res.status === 401) { location.href = 'index.html'; return false; }
+    if (!res.ok) { say(await res.text(), false); return false; }
+    plan = await res.json();
+    ok = true;
+    if (plan.editable !== wasEditable) {
+      // Verrouillage modifié (date de publication atteinte ou repoussée) : on réaffiche la page.
+      fill();
+    } else {
+      // Ce qui a été envoyé devient la référence ; une saisie faite pendant l'envoi reste en attente.
+      snapshot = body;
+      updateState();
+      refreshDirty();
+    }
+    return true;
+  } finally {
+    saving = false;
+    if (ok && isDirty()) scheduleSave();
+  }
+}
+
+function updateState() {
+  const st = document.getElementById('state');
+  st.textContent = plan.editable ? "Modifiable jusqu'à la date de publication" : 'Figée';
+  st.className = 'badge' + (plan.editable ? '' : ' off');
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    if (saving || !isDirty()) return;
+    say('Enregistrement…', true);
+    if (await saveAll()) say('Enregistré.', true);
+  }, 600);
+}
+
+// Voir : page telle qu'elle est publiée si la planification est en cours, sinon aperçu (réservé à l'admin).
+document.getElementById('view').onclick = async () => {
+  if (isDirty() && !(await saveAll())) return;
+  const url = '/' + encodeURIComponent(plan.slug) + (isActive() ? '' : '?apercu=1');
+  window.open(url, '_blank');
+};
+function isActive() {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' });
+  return plan.publishDate <= today && today <= plan.endDate;
+}
+
+
+// Verrouillage : figée une fois la date de publication atteinte (seules les dates restent modifiables).
+function applyLock() {
+  const locked = !plan.editable;
+  ['name', 'slug', 'title', 'comment', 'theme', 'access', 'invitees', 's-date', 's-time', 's-add'].forEach(i => { document.getElementById(i).disabled = locked; });
+  document.querySelectorAll('#slots button, #options-section button, #options-section input').forEach(el => { el.disabled = locked; });
+}
+let publicBase = 'https://ilog.ch/';
+let snapshot = '';
+// Lien public : recalculé à l'ouverture et à chaque changement d'identifiant.
+function updateUrl() {
+  const slug = document.getElementById('slug').value.trim() || (plan ? plan.slug : '');
+  document.getElementById('url').textContent = publicBase.replace(/\/?$/, '/') + slug;
+}
+document.getElementById('slug').addEventListener('input', updateUrl);
+function isDirty() { return snapshot !== JSON.stringify(payload()); }
+function refreshDirty() { document.getElementById('dirty').hidden = !isDirty(); }
+document.addEventListener('input', () => { refreshDirty(); scheduleSave(); });
+document.addEventListener('change', scheduleSave);
+document.addEventListener('click', () => { setTimeout(refreshDirty, 0); scheduleSave(); });
+window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+(async () => {
+  if (!id) { location.href = 'index.html'; return; }
+  const cfg = await fetch('/api/admin/config');
+  if (cfg.status === 401) { location.href = 'index.html'; return; }
+  if (cfg.ok) publicBase = (await cfg.json()).publicBaseUrl || publicBase;
+  const themesRes = await fetch('/api/admin/themes');
+  if (themesRes.ok) themeList = (await themesRes.json()).themes;
+  const res = await fetch('/api/admin/planifs/' + encodeURIComponent(id));
+  if (res.status === 401) { location.href = 'index.html'; return; }
+  if (!res.ok) { document.getElementById('heading').textContent = 'Planification introuvable.'; return; }
+  plan = await res.json();
+  fill();
+})();
+</script>
+</body>
+</html>

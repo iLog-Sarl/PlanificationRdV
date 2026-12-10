@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planification</title>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <span class="brand" aria-label="Retour à la liste des planifications" title="Accueil : retour à la liste des planifications">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <!-- Logo provisoire : remplacer par le logo iLog -->
+      <rect x="4" y="8" width="40" height="36" rx="6" fill="#2f6f4e"/>
+      <rect x="4" y="8" width="40" height="10" rx="6" fill="#23583e"/>
+      <rect x="13" y="3" width="4" height="10" rx="2" fill="#2f6f4e"/>
+      <rect x="31" y="3" width="4" height="10" rx="2" fill="#2f6f4e"/>
+      <circle cx="16" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="24" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="32" cy="28" r="3" fill="#ffffff"/>
+      <circle cx="16" cy="36" r="3" fill="#ffffff"/>
+      <circle cx="24" cy="36" r="3" fill="#ffffff"/>
+    </svg>
+  </span>
+  <div class="actions"><h1 id="title" class="header-title"></h1></div>
+  <div class="status"></div>
+</header>
+<main>
+  <p id="apercu-banner" class="err" hidden>Aperçu : la planification n'est pas encore visible du public. Les réponses sont désactivées.</p>
+  <section id="notfound" hidden>
+    <h2>Planification introuvable</h2>
+    <p class="muted">Ce lien n'existe pas ou la planification n'est pas encore publiée.</p>
+  </section>
+
+  <div id="content" hidden>
+    <section>
+      <p id="comment" class="comment"></p>
+      <p id="status" class="muted"></p>
+    </section>
+
+    <section id="form-section">
+      <h2>Votre réponse</h2>
+      <div class="row">
+        <label for="who">Votre nom</label>
+        <select id="who" hidden></select>
+        <input id="who-text" hidden placeholder="Prénom Nom" aria-label="Votre nom">
+      </div>
+      <table>
+        <thead><tr><th>Date</th><th>Votre choix</th></tr></thead>
+        <tbody id="slots"></tbody>
+      </table>
+      <div class="row" style="margin-top:12px">
+        <span id="msg"></span>
+      </div>
+    </section>
+
+    <section id="details-section" hidden>
+      <h2>Détail par personne</h2>
+      <div id="details"></div>
+    </section>
+
+    <section>
+      <h2>Réponses reçues</h2>
+      <div id="results" class="muted">Aucune réponse pour l'instant.</div>
+    </section>
+  </div>
+</main>
+
+<script src="/assets/site.js"></script>
+<script>
+const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+const apercu = new URLSearchParams(location.search).has('apercu');
+const qs = apercu ? '?apercu=1' : '';
+let data = null;
+
+function fmtSlot(s) {
+  const d = new Date(s.date + 'T' + (s.time || '00:00'));
+  const day = d.toLocaleDateString('fr-CH', { weekday: 'short' });
+  return day + ' ' + fmtDate(s.date) + (s.time ? ' ' + s.time : '');
+}
+
+function say(text, ok) {
+  const m = document.getElementById('msg');
+  m.textContent = text; m.className = ok ? 'ok' : 'err';
+}
+
+function currentAnswers() {
+  const answers = {};
+  document.querySelectorAll('#slots select').forEach(sel => { if (sel.value) answers[sel.dataset.slot] = sel.value; });
+  return answers;
+}
+
+function fillAnswersFor(name) {
+  const r = (data.responses || []).find(x => x.name.toLowerCase() === name.toLowerCase());
+  document.querySelectorAll('#slots select').forEach(sel => { sel.value = r ? (r.answers[sel.dataset.slot] || '') : ''; });
+  updateLock();
+  renderResults();
+}
+
+const OTHER = '__autre__';
+
+function currentName() {
+  const who = document.getElementById('who');
+  const whoText = document.getElementById('who-text');
+  if (!data.openList) return who.value;
+  if (data.hybrid && data.invitees.length && who.value !== OTHER) return who.value;
+  return whoText.value.trim();
+}
+
+// Ordre de la grille : complexes, puis simples, puis refus.
+function orderedOptions() {
+  const rank = { complexe: 0, simple: 1, refus: 2 };
+  return [...data.options].sort((a, b) => rank[a.kind] - rank[b.kind]);
+}
+
+// Vrai si la réponse (code d'option) compte pour l'option simple donnée (directement ou via une complexe).
+function covers(answerKey, simpleKey) {
+  const o = data.options.find(x => x.key === answerKey);
+  if (!o) return false;
+  if (o.kind === 'simple') return o.key === simpleKey;
+  return o.kind === 'complexe' && o.parts.includes(simpleKey);
+}
+
+// Réponses prises en compte : celles enregistrées, plus la sélection en cours du formulaire.
+function responsesList() {
+  const saved = data.responses || [];
+  const draft = draftResponse();
+  if (!draft) return saved;
+  const nm = draft.name.toLowerCase();
+  return [...saved.filter(r => !(draft.hasName && r.name.toLowerCase() === nm)), draft];
+}
+
+function draftResponse() {
+  const answers = currentAnswers();
+  if (!Object.keys(answers).length) return null;
+  const typed = currentName();
+  return { name: typed || 'Sans nom', hasName: !!typed, answers, draft: true };
+}
+
+function countFor(slot, simpleKey) {
+  return responsesList().filter(r => covers(r.answers[slot.id], simpleKey)).length;
+}
+
+function refusFor(slot) {
+  return responsesList().filter(r => {
+    const o = data.options.find(x => x.key === r.answers[slot.id]);
+    return o && o.kind === 'refus';
+  }).length;
+}
+
+function pointsFor(slot) {
+  return data.options.filter(o => o.kind === 'simple').reduce((sum, o) => sum + countFor(slot, o.key) * o.weight, 0);
+}
+
+// Les choix ne sont possibles qu'une fois le nom saisi, pendant la période de réponse.
+function updateLock() {
+  const locked = (data.status !== 'en_cours' && !apercu) || !currentName();
+  document.querySelectorAll('#slots select').forEach(sel => { sel.disabled = locked; });
+}
+
+function renderForm() {
+  const tb = document.getElementById('slots');
+  tb.replaceChildren();
+  data.slots.forEach(s => {
+    const tr = document.createElement('tr');
+    const d = document.createElement('td'); d.textContent = fmtSlot(s);
+    const c = document.createElement('td');
+    const sel = document.createElement('select');
+    sel.dataset.slot = s.id;
+    sel.appendChild(new Option('---', ''));
+    orderedOptions().forEach(o => sel.appendChild(new Option(o.label, o.key)));
+    c.appendChild(sel);
+    tr.append(d, c);
+    tb.appendChild(tr);
+  });
+
+  const who = document.getElementById('who');
+  const whoText = document.getElementById('who-text');
+  const hybrid = !!(data.openList && data.hybrid && data.invitees.length);
+  // Invités seulement : liste. Ouvert : saisie libre. Hybride : liste + « Autre personne… ».
+  who.hidden = !!(data.openList && !hybrid);
+  whoText.hidden = !data.openList || hybrid;
+  if (!who.hidden) {
+    who.replaceChildren(new Option('Choisissez votre nom', ''));
+    data.invitees.forEach(n => who.appendChild(new Option(n, n)));
+    if (hybrid) who.appendChild(new Option('Autre personne…', OTHER));
+  }
+  who.onchange = () => {
+    if (hybrid) whoText.hidden = who.value !== OTHER;
+    fillAnswersFor(currentName());
+  };
+  whoText.onchange = () => fillAnswersFor(currentName());
+  updateLock();
+}
+
+function renderResults() {
+  const box = document.getElementById('results');
+  const details = document.getElementById('details');
+  const list = responsesList();
+  box.replaceChildren(); details.replaceChildren();
+  document.getElementById('details-section').hidden = !list.length;
+  if (!list.length) { box.classList.add('muted'); box.textContent = "Aucune réponse pour l'instant."; return; }
+  box.classList.remove('muted');
+
+  const simples = data.options.filter(o => o.kind === 'simple');
+  const heading = text => { const h = document.createElement('h3'); h.textContent = text; return h; };
+  // Tableau construit sans innerHTML : les libellés saisis par l'organisateur ne sont pas interprétés.
+  const makeTable = (heads, rows) => {
+    const t = document.createElement('table');
+    const thead = document.createElement('thead');
+    const htr = document.createElement('tr');
+    heads.forEach(h => { const th = document.createElement('th'); th.textContent = h; htr.appendChild(th); });
+    thead.appendChild(htr); t.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    rows.forEach(row => {
+      const tr = document.createElement('tr');
+      if (row.cls) tr.className = row.cls;
+      row.cells.forEach(c => { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); });
+      tbody.appendChild(tr);
+    });
+    t.appendChild(tbody);
+    return t;
+  };
+
+  // 1. Meilleurs résultats : dates classées par points, puis moins de refus.
+  const ranked = data.slots.map((s, i) => ({ s, i, points: pointsFor(s), refus: refusFor(s) }));
+  ranked.sort((a, b) => b.points - a.points || a.refus - b.refus || a.i - b.i);
+  box.appendChild(heading('Meilleurs résultats'));
+  box.appendChild(makeTable(['Date', 'Points', ...simples.map(o => o.label), 'Refus'], ranked.map((r, k) => ({
+    cls: k < 3 && r.points > 0 ? 'best' : '',
+    cells: [fmtSlot(r.s), String(r.points), ...simples.map(o => String(countFor(r.s, o.key))), String(r.refus)],
+  }))));
+
+  // 2. Pour chaque option simple : dates classées par nombre de personnes.
+  simples.forEach(o => {
+    const rows = data.slots.map((s, i) => ({ s, i, n: countFor(s, o.key) }))
+      .sort((a, b) => b.n - a.n || a.i - b.i)
+      .map(r => ({ cls: '', cells: [fmtSlot(r.s), String(r.n)] }));
+    box.appendChild(heading('Dates : ' + o.label));
+    box.appendChild(makeTable(['Date', 'Personnes'], rows));
+  });
+
+  // 3. Détail par personne : juste sous la grille.
+  details.appendChild(makeTable(['Nom', ...data.slots.map(s => fmtSlot(s))], list.map(r => ({
+    cls: r.draft ? 'draft' : '',
+    cells: [r.draft ? r.name + ' (en cours)' : r.name, ...data.slots.map(s => {
+      const opt = data.options.find(o => o.key === r.answers[s.id]);
+      return opt ? opt.label : '—';
+    })],
+  }))));
+}
+
+function renderStatus() {
+  const st = document.getElementById('status');
+  const closed = data.status !== 'en_cours';
+  document.getElementById('apercu-banner').hidden = !apercu;
+  if (data.status === 'a_venir') st.textContent = 'Les réponses ouvriront le ' + fmtDate(data.publishDate) + '.';
+  else if (data.status === 'terminee') st.textContent = 'Les réponses sont closes.';
+  else st.textContent = 'Réponses ouvertes jusqu’au ' + fmtDate(data.endDate) + '.';
+  document.getElementById('form-section').hidden = closed && !apercu;
+}
+
+async function load() {
+  const res = await fetch('/api/planifs/' + encodeURIComponent(slug) + qs);
+  if (!res.ok) { document.getElementById('notfound').hidden = false; return; }
+  data = await res.json();
+  // Thème propre à cette planification : prioritaire sur le thème du site et sur le choix du navigateur.
+  if (data.themeColors) window.pageTheme = data.themeColors;
+  if (window.applySiteTheme) window.applySiteTheme();
+  document.title = data.title || 'Planification';
+  document.getElementById('title').textContent = data.title || 'Planification';
+  document.getElementById('comment').textContent = data.comment || '';
+  document.getElementById('content').hidden = false;
+  renderStatus();
+  renderForm();
+  renderResults();
+}
+
+// Enregistrement automatique : chaque choix est envoyé tout de suite, dans l'ordre.
+let saveChain = Promise.resolve();
+function saveAnswers() {
+  if (apercu) { say("Aperçu : rien n'est enregistré.", true); return; }
+  saveChain = saveChain.then(async () => {
+    const name = currentName();
+    if (!name) return;
+    const res = await fetch('/api/planifs/' + encodeURIComponent(slug) + '/reponses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, answers: currentAnswers() }),
+    });
+    if (!res.ok) { say(await res.text(), false); return; }
+    say('Enregistré.', true);
+    data = await (await fetch('/api/planifs/' + encodeURIComponent(slug) + qs)).json();
+    renderResults();
+  });
+}
+
+// Les résultats se mettent à jour pendant la saisie ; chaque choix est enregistré.
+document.getElementById('slots').addEventListener('change', () => { renderResults(); saveAnswers(); });
+document.getElementById('who').addEventListener('change', updateLock);
+document.getElementById('who-text').addEventListener('input', () => { updateLock(); renderResults(); });
+
+load();
+</script>
+</body>
+</html>
