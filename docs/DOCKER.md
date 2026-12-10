@@ -54,7 +54,7 @@ Le conteneur écoute en HTTP sur le port 8080, publié sur le port 8081 de l'hô
 
 ## Installer sur un serveur
 
-L'image est publiée automatiquement sur GitHub (GHCR) à chaque mise à jour de `main`, pour amd64 et arm64 (Raspberry Pi). Le serveur n'a donc besoin que de Docker et du dossier `deploy`.
+L'image est publiée sur Docker Hub, `mib314/planificationrdv`, pour amd64 et arm64 (Raspberry Pi) ; voir [Publication de l'image](#publication-de-limage). Le serveur n'a donc besoin que de Docker et du dossier `deploy`.
 
 1. Sur le serveur, cloner le dépôt :
 
@@ -71,7 +71,7 @@ cd PlanificationRdV/deploy
 
 3. Dans Nginx Proxy Manager, créer un hôte pointant vers le serveur, port `8081` (ou la valeur de `PORT` dans `.env`).
 
-Pour que le serveur puisse télécharger l'image sans connexion, rendre le paquet `planificationrdv` public dans GitHub (Packages), ou se connecter une fois avec `docker login ghcr.io`.
+Le dépôt Docker Hub est public : le serveur télécharge l'image sans connexion. S'il devient privé, se connecter une fois sur le serveur avec `docker login` (jeton Docker Hub en lecture seule).
 
 ### Mettre à jour
 
@@ -80,4 +80,23 @@ cd PlanificationRdV/deploy
 docker compose pull && docker compose up -d
 ```
 
-Les données restent dans `deploy/data`.
+Les données restent dans `deploy/data`. Pour revenir à une version précise, remplacer `latest` par `sha-<commit>` dans `deploy/docker-compose.yml`, puis `docker compose up -d`.
+
+## Publication de l'image
+
+Le workflow GitHub `.github/workflows/docker-image.yml` construit l'image pour amd64 et arm64 et la publie à deux endroits :
+
+- Docker Hub : `mib314/planificationrdv` (image utilisée par `deploy/`) ;
+- GitHub : `ghcr.io/ilog-sarl/planificationrdv` (même image ; sans connexion seulement si le paquet `planificationrdv` est rendu public dans GitHub, Packages).
+
+| Événement | Tags publiés |
+|---|---|
+| Push sur `main` | `latest`, `sha-<commit>` |
+| Tag Git `vX.Y.Z` | `X.Y.Z`, `X.Y`, `sha-<commit>` |
+| Pull request | aucun : construction seule, pour vérifier |
+
+Relance à la main : onglet Actions du dépôt, « Image Docker », « Run workflow ». Pour une version : `git tag v1.0.0 && git push origin v1.0.0`.
+
+Prérequis, une seule fois : un jeton d'accès Docker Hub du compte `mib314` (Account settings, Personal access tokens, droits *Read & Write*), enregistré dans le secret `DOCKERHUB_TOKEN` du dépôt GitHub (Settings, Secrets and variables, Actions), par exemple avec `gh secret set DOCKERHUB_TOKEN -R iLog-Sarl/PlanificationRdV`. GHCR utilise le jeton automatique de GitHub, rien à configurer.
+
+La compilation .NET tourne sur l'architecture de la machine de build (`--platform=$BUILDPLATFORM` dans le `Dockerfile`) : le DLL produit est portable, seule l'étape d'exécution est propre à chaque architecture.

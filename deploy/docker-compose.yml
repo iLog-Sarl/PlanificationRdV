@@ -1,7 +1,9 @@
 # Déploiement sur un serveur : utilise l'image publiée (aucune compilation sur le serveur).
 services:
   planifications:
-    image: ghcr.io/ilog-sarl/planificationrdv:latest
+    # Image publiée sur Docker Hub (la même existe sur ghcr.io/ilog-sarl/planificationrdv).
+    # Pour figer une version : remplacer latest par sha-<commit> ou X.Y.Z.
+    image: mib314/planificationrdv:latest
     container_name: planification-rdv
     restart: unless-stopped
     ports:
